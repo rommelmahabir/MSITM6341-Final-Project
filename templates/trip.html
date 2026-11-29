@@ -1,0 +1,75 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ trip.name }}{% endblock %}
+
+{% block content %}
+<p><a href="/">&larr; All trips</a></p>
+
+<h1>{{ trip.name }}</h1>
+<p>
+  {{ trip.start_date }} to {{ trip.end_date }}
+  &middot; Budget: {{ "%.2f"|format(trip.budget) }} {{ trip.home_currency }}
+</p>
+
+{% if errors %}
+<div class="errors">
+  <ul>
+    {% for message in errors %}
+    <li>{{ message }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<h2>Expenses</h2>
+{% if expenses %}
+<table>
+  <thead>
+    <tr>
+      <th>Date</th><th>Category</th><th>Amount</th>
+      <th>Rate used</th><th>In {{ trip.home_currency }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for expense in expenses %}
+    <tr>
+      <td>{{ expense.expense_date }}</td>
+      <td>{{ expense.category }}</td>
+      <td>{{ "%.2f"|format(expense.amount) }} {{ expense.currency }}</td>
+      <td>
+        {{ "%.4f"|format(expense.rate) }}
+        {% if expense.used_cached_rate %}<span class="note">(cached rate)</span>{% endif %}
+      </td>
+      <td>{{ "%.2f"|format(expense.converted_amount) }} {{ trip.home_currency }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No expenses yet. Add one below.</p>
+{% endif %}
+
+<h2>Add an expense</h2>
+<form method="post" action="/trips/{{ trip.id }}/expenses">
+  <label>Amount
+    <input type="number" name="amount" min="0.01" step="0.01" required>
+  </label>
+  <label>Currency
+    <input type="text" name="currency" maxlength="3" placeholder="JPY" required>
+  </label>
+  <label>Category
+    <select name="category" required>
+      <option value="Food">Food</option>
+      <option value="Lodging">Lodging</option>
+      <option value="Transport">Transport</option>
+      <option value="Activities">Activities</option>
+      <option value="Other">Other</option>
+    </select>
+  </label>
+  <label>Date
+    <input type="date" name="expense_date" required>
+  </label>
+  <button type="submit">Add expense</button>
+</form>
+{% endblock %}

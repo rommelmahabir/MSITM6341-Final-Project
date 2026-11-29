@@ -1,0 +1,57 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Trips{% endblock %}
+
+{% block content %}
+<h1>My Trips</h1>
+
+{% if errors %}
+<div class="errors">
+  <ul>
+    {% for message in errors %}
+    <li>{{ message }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if trips %}
+<table>
+  <thead>
+    <tr><th>Trip</th><th>Home currency</th><th>Budget</th></tr>
+  </thead>
+  <tbody>
+    {% for trip in trips %}
+    <tr>
+      <td><a href="/trips/{{ trip.id }}">{{ trip.name }}</a></td>
+      <td>{{ trip.home_currency }}</td>
+      <td>{{ "%.2f"|format(trip.budget) }} {{ trip.home_currency }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No trips yet. Create your first trip below.</p>
+{% endif %}
+
+<h2>Create a trip</h2>
+<form method="post" action="/trips">
+  <label>Trip name
+    <input type="text" name="name" required>
+  </label>
+  <label>Home currency
+    <input type="text" name="home_currency" maxlength="3" placeholder="USD" required>
+  </label>
+  <label>Budget
+    <input type="number" name="budget" min="0.01" step="0.01" required>
+  </label>
+  <label>Start date
+    <input type="date" name="start_date" required>
+  </label>
+  <label>End date
+    <input type="date" name="end_date" required>
+  </label>
+  <button type="submit">Create trip</button>
+</form>
+{% endblock %}
