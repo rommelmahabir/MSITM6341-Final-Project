@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Trip Budget &amp; Currency Planner{% endblock %}</title>
+  <style>
+    body   { font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 0 16px; color: #222; }
+    header { padding: 16px 0; border-bottom: 2px solid #2b6cb0; margin-bottom: 16px; }
+    header a { font-size: 1.3em; font-weight: bold; color: #2b6cb0; text-decoration: none; }
+    table  { border-collapse: collapse; width: 100%; margin-bottom: 16px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; }
+    form label { display: block; margin: 8px 0; }
+    input, select { padding: 4px; margin-left: 4px; }
+    button { padding: 6px 14px; margin-top: 8px; }
+    .errors { background: #fde8e8; border: 1px solid #e53e3e; padding: 8px 16px; margin-bottom: 16px; }
+    .empty  { color: #666; font-style: italic; }
+    .note   { color: #b7791f; font-size: 0.9em; }
+    footer { margin-top: 32px; padding: 16px 0; border-top: 1px solid #ddd; color: #666; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/">Trip Budget &amp; Currency Planner</a>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    Group B &middot; MSITM 6341 &middot; Exchange rates from Frankfurter
+  </footer>
+</body>
+</html>
