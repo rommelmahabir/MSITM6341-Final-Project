@@ -82,7 +82,15 @@ def _fetch_rate(base, quote, on_date):
             raise RateServiceError(
                 f"Rate service returned {response.status_code} for {base} to {quote}"
             )
-        return float(response.json()["rate"])
+        # The API answered with 200, but the body might still be wrong.
+        # Turn any bad-body problem into RateServiceError so the route's
+        # fallback (last cached rate, or a 503) still kicks in.
+        try:
+            return float(response.json()["rate"])
+        except (ValueError, KeyError, TypeError):
+            raise RateServiceError(
+                f"Rate service sent an unexpected response for {base} to {quote}"
+            )
 
     raise RateServiceError(f"Rate service unreachable: {last_error}")
 
