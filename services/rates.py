@@ -30,6 +30,10 @@ TIMEOUT_SECONDS = 5
 
 class RateServiceError(Exception):
     """Raised when a rate can't be found: the API failed and nothing is cached."""
+    
+
+class UnknownCurrencyError(RateServiceError):
+    """Raised when the API says a currency code doesn't exist (HTTP 422)."""
 
 
 def get_rate(base, quote, on_date):
@@ -77,8 +81,11 @@ def _fetch_rate(base, quote, on_date):
             last_error = error
             continue                    # network problem: try once more
 
+        if response.status_code == 422:
+            # The API doesn't know one of the codes: the user's input is wrong
+            raise UnknownCurrencyError(f"Unknown currency: {base} or {quote}")
         if response.status_code != 200:
-            # e.g. 422 for an unknown currency: retrying won't help
+            # Any other error status: retrying won't help
             raise RateServiceError(
                 f"Rate service returned {response.status_code} for {base} to {quote}"
             )
