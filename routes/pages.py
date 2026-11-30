@@ -1,23 +1,165 @@
 """
 routes/pages.py - HTML page routes (Flask Blueprint)
-Owner: Rajendra
+Owner: Rommel
 
-Planned routes (proposal Section 04):
-    GET  /                          trip list
-    POST /trips                     create a trip
-    GET  /trips/<id>                trip dashboard
-    POST /trips/<id>/expenses       add an expense
+Routes (proposal Section 04):
+    GET  /                          trip list + create-trip form
+    POST /trips                     create a trip (400 on bad input)
+    GET  /trips/<id>                trip page (404 if no such trip)
+    POST /trips/<id>/expenses       add an expense (400 bad input, 404, 503)
+
+Planned for the 12/3 MVP:
     POST /expenses/<id>/delete      delete an expense
-
-The placeholder below only proves the app starts. Replace it.
 """
 
-from flask import Blueprint
+import math
+from datetime import date
+
+from flask import Blueprint, abort, redirect, render_template, request, url_for
+
+from data import db
+from routes.api import check_amount, check_currency
+from services.rates import (RateServiceError, UnknownCurrencyError,
+                            get_rate, last_cached_rate)
 
 pages_bp = Blueprint("pages", __name__)
 
+CATEGORIES = ["Food", "Lodging", "Transport", "Activities", "Other"]
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def parse_date(text):
+    """Turn "YYYY-MM-DD" into a date object, or return None if it isn't valid."""
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def show_trip_page(trip, errors, status):
+    """Render trip.html with the trip, its expenses and any error messages."""
+    expenses = db.list_expenses(trip["id"])
+    return render_template("trip.html", trip=trip, expenses=expenses,
+                           errors=errors), status
+
+
+# ---------------------------------------------------------------------------
+# Trips
+# ---------------------------------------------------------------------------
 
 @pages_bp.route("/")
 def index():
-    """Placeholder home page."""
-    return "<h1>Trip Budget &amp; Currency Planner</h1><p>Scaffold is running.</p>"
+    """Trip list, plus the create-trip form (both in index.html)."""
+    return render_template("index.html", trips=db.list_trips())
+
+
+@pages_bp.route("/trips", methods=["POST"])
+def create_trip():
+    """Validate the create-trip form, save the trip, go to its page."""
+    name = request.form.get("name", "").strip()
+    home_currency = request.form.get("home_currency", "").strip().upper()
+    budget_text = request.form.get("budget", "").strip()
+    start = parse_date(request.form.get("start_date", ""))
+    end = parse_date(request.form.get("end_date", ""))
+
+    errors = []
+    if name == "":
+        errors.append("Trip name is required")
+
+    currency_error = check_currency(home_currency, "Home currency")
+    if currency_error:
+        errors.append(currency_error)
+
+    try:
+        budget = float(budget_text)
+    except ValueError:
+        budget = None
+    if budget is None or not math.isfinite(budget) or budget <= 0:
+        errors.append("Budget must be a number greater than 0")
+
+    if start is None or end is None:
+        errors.append("Start and end dates must be valid dates")
+    elif end < start:
+        errors.append("End date can't be before the start date")
+
+    if errors:
+        # Show the list again with the messages; 400 = Bad Request
+        return render_template("index.html", trips=db.list_trips(),
+                               errors=errors), 400
+
+    trip_id = db.add_trip(name, home_currency, budget,
+                          start.isoformat(), end.isoformat())
+    # Redirect after a successful POST, so refreshing the page
+    # doesn't submit the form a second time
+    return redirect(url_for("pages.trip_page", trip_id=trip_id))
+
+
+@pages_bp.route("/trips/<int:trip_id>")
+def trip_page(trip_id):
+    """One trip with its expenses. Unknown ID: 404."""
+    trip = db.get_trip(trip_id)
+    if trip is None:
+        abort(404)
+    return show_trip_page(trip, [], 200)
+
+# ---------------------------------------------------------------------------
+# Expenses
+# ---------------------------------------------------------------------------
+
+@pages_bp.route("/trips/<int:trip_id>/expenses", methods=["POST"])
+def add_expense(trip_id):
+    """Validate, convert to the trip's home currency, save, go back to the trip."""
+    trip = db.get_trip(trip_id)
+    if trip is None:
+        abort(404)
+
+    # 1. Validate the form
+    amount_text = request.form.get("amount", "").strip()
+    currency = request.form.get("currency", "").strip().upper()
+    category = request.form.get("category", "")
+    expense_date = parse_date(request.form.get("expense_date", ""))
+
+    errors = []
+    amount, amount_error = check_amount(amount_text)   # Rajendra's helper
+    if amount_error:
+        errors.append(amount_error)
+
+    currency_error = check_currency(currency, "Currency")
+    if currency_error:
+        errors.append(currency_error)
+
+    if category not in CATEGORIES:
+        errors.append("Category must be one of: " + ", ".join(CATEGORIES))
+
+    if expense_date is None:
+        errors.append("Date must be a valid date")
+    elif expense_date > date.today():
+        errors.append("Date can't be in the future")
+
+    if errors:
+        return show_trip_page(trip, errors, 400)
+
+    # 2. Convert to the trip's home currency
+    used_cached_rate = False
+    try:
+        rate = get_rate(currency, trip["home_currency"], expense_date.isoformat())
+    except UnknownCurrencyError:
+        # Must come BEFORE RateServiceError: it's a more specific kind of it
+        return show_trip_page(trip, [f"Currency {currency} isn't supported"], 400)
+    except RateServiceError:
+        rate = last_cached_rate(currency, trip["home_currency"])
+        if rate is None:
+            return show_trip_page(
+                trip,
+                ["The exchange-rate service is unavailable. Please try again later."],
+                503,
+            )
+        used_cached_rate = True
+
+    # 3. Save. Rounding happens in the template, not here.
+    db.add_expense(trip_id, amount, currency, rate, amount * rate,
+                   category, expense_date.isoformat(), used_cached_rate)
+    return redirect(url_for("pages.trip_page", trip_id=trip_id))
