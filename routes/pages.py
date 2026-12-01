@@ -19,8 +19,10 @@ from flask import Blueprint, abort, redirect, render_template, request, url_for
 
 from data import db
 from routes.api import check_amount, check_currency
+from services.budget import summarize
+from services.exchange_signal import WINDOW_DAYS, signal_from_history
 from services.rates import (RateServiceError, UnknownCurrencyError,
-                            get_rate, last_cached_rate)
+                            get_history, get_rate, last_cached_rate)
 
 pages_bp = Blueprint("pages", __name__)
 
@@ -39,11 +41,46 @@ def parse_date(text):
         return None
 
 
+def main_foreign_currency(trip, expenses):
+    """The foreign currency with the most spending (home-currency value), or None."""
+    totals = {}
+    for expense in expenses:
+        if expense["currency"] != trip["home_currency"]:
+            totals[expense["currency"]] = (totals.get(expense["currency"], 0)
+                                           + expense["converted_amount"])
+    if not totals:
+        return None
+    return max(totals, key=totals.get)
+
+
 def show_trip_page(trip, errors, status):
-    """Render trip.html with the trip, its expenses and any error messages."""
+    """Render trip.html with everything the dashboard needs.
+
+    Template variables (contract for #14):
+        trip, expenses, errors           as before
+        summary      dict from budget.summarize()
+        foreign      main foreign currency code, or None (no foreign expenses)
+        history      list of {"date", "rate"} for home -> foreign, oldest
+                     first; [] if no foreign currency or no rates available
+        signal       dict from signal_from_history(), or None
+    """
     expenses = db.list_expenses(trip["id"])
+    summary = summarize(trip["id"])
+    foreign = main_foreign_currency(trip, expenses)
+
+    history = []
+    signal = None
+    if foreign:
+        try:
+            # One API call feeds both the chart and the signal
+            history = get_history(trip["home_currency"], foreign, WINDOW_DAYS)
+            signal = signal_from_history(trip["home_currency"], foreign, history)
+        except RateServiceError:
+            pass        # dashboard shows an empty state instead of an error
+
     return render_template("trip.html", trip=trip, expenses=expenses,
-                           errors=errors), status
+                           errors=errors, summary=summary, foreign=foreign,
+                           history=history, signal=signal), status
 
 
 # ---------------------------------------------------------------------------
@@ -104,6 +141,7 @@ def trip_page(trip_id):
     if trip is None:
         abort(404)
     return show_trip_page(trip, [], 200)
+
 
 # ---------------------------------------------------------------------------
 # Expenses
