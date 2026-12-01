@@ -15,8 +15,12 @@ The /health route below is a quick "is the app alive?" check.
 """
 
 import math
+from datetime import date
 
 from flask import Blueprint, jsonify, request
+
+from services.rates import (RateServiceError, UnknownCurrencyError,
+                            get_rate, last_cached_rate)
 
 api_bp = Blueprint("api", __name__)
 
@@ -61,11 +65,10 @@ def check_currency(code, field_name):
 
 @api_bp.route("/convert")
 def convert():
-    """Validate amount, from and to. Example: /api/convert?amount=100&from=USD&to=EUR
+    """Convert an amount at today's rate. Example: /api/convert?amount=100&from=USD&to=EUR
 
-    Part 1 (this version): check the inputs; return 400 with every
-    problem found, or 200 with the cleaned-up values.
-    Part 2 (next): look up the rate and return the converted result.
+    400: bad input or unknown currency. 503: rate service down and
+    nothing cached. 200: {amount, from, to, rate, result, date, used_cached_rate}
     """
     # 1. Read the query string. .get() returns "" instead of crashing
     #    when a parameter is missing. "from" is a Python keyword, so the
@@ -93,10 +96,28 @@ def convert():
     if errors:
         return jsonify({"errors": errors}), 400
 
-    # 4. All good. Part 2 replaces this with the real conversion.
+    # 4. Look up today's rate (cache first, then Frankfurter)
+    today = date.today().isoformat()
+    used_cached_rate = False
+    try:
+        rate = get_rate(from_code, to_code, today)
+    except UnknownCurrencyError:
+        # Must come BEFORE RateServiceError: it's a more specific kind of it
+        return jsonify({"errors": [f"{from_code} or {to_code} isn't a supported currency"]}), 400
+    except RateServiceError:
+        # API down: fall back to the most recent rate we saved
+        rate = last_cached_rate(from_code, to_code)
+        if rate is None:
+            return jsonify({"errors": ["The exchange-rate service is unavailable. Please try again later."]}), 503
+        used_cached_rate = True
+
+    # 5. Success
     return jsonify({
         "amount": amount,
         "from": from_code,
         "to": to_code,
-        "note": "Inputs are valid. Conversion is added in Part 2.",
+        "rate": rate,
+        "result": round(amount * rate, 2),
+        "date": today,
+        "used_cached_rate": used_cached_rate,
     })
