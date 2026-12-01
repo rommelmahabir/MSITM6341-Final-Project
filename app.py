@@ -9,7 +9,7 @@ Then open http://127.0.0.1:5001 in a browser.
 import os
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, jsonify, render_template, request
 
 from data import db
 from routes.api import api_bp
@@ -42,7 +42,21 @@ def create_app(test_config=None):
     app.register_blueprint(pages_bp)                  # HTML pages at /
     app.register_blueprint(api_bp, url_prefix="/api") # JSON routes at /api/...
 
+    # Friendly error pages (JSON for /api addresses, HTML for everything else)
+    @app.errorhandler(404)
+    def not_found(error):
+        if request.path.startswith("/api/"):
+            return jsonify({"errors": ["Not found"]}), 404
+        return render_template("404.html"), 404
+
+    @app.errorhandler(500)
+    def server_error(error):
+        if request.path.startswith("/api/"):
+            return jsonify({"errors": ["Something went wrong on our side"]}), 500
+        return render_template("500.html"), 500
+
     return app
+
 
 
 if __name__ == "__main__":
