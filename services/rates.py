@@ -174,12 +174,16 @@ def _fetch_history(base, quote, start, end):
             )
         # The body is a list like [{"date": "...", "rate": 0.0062}, ...]
         try:
-            return [{"date": item["date"], "rate": float(item["rate"])}
-                    for item in response.json()]
+            history = [{"date": item["date"], "rate": float(item["rate"])}
+                       for item in response.json()]
         except (ValueError, KeyError, TypeError):
             raise RateServiceError(
                 f"Rate service sent an unexpected history for {base} to {quote}"
             )
+        # Oldest first, so history[-1] is always the latest day.
+        # ISO dates like "2026-12-01" sort correctly as plain text.
+        history.sort(key=lambda point: point["date"])
+        return history
 
     raise RateServiceError(f"Rate service unreachable: {last_error}")
 
