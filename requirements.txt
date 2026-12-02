@@ -1,6 +1,10 @@
-flask
-requests
-pandas
-plotly
-python-dotenv
-pytest
+# Pinned so every teammate installs the same versions.
+# Tested on Python 3.10 (Mac) and 3.13 (Windows): all tests pass.
+# pandas 2.3.x and numpy 2.2.x are the newest that still support 3.10.
+flask==3.1.3
+requests==2.34.2
+pandas==2.3.3
+numpy==2.2.6
+plotly==7.2.0
+python-dotenv==1.2.4
+pytest==9.2.0
