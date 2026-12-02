@@ -9,6 +9,7 @@ own empty database, so tests never touch the real trip_planner.db.
 
 import pytest
 
+import routes.pages
 from app import create_app
 
 
@@ -26,3 +27,13 @@ def app(tmp_path):
 def client(app):
     """A pretend browser that sends requests to the test app."""
     return app.test_client()
+
+@pytest.fixture(autouse=True)
+def no_live_rate_history(monkeypatch):
+    """Keep every test offline: the trip page gets no rate history.
+
+    autouse=True means every test uses this automatically. A test that
+    needs history can monkeypatch routes.pages.get_history again.
+    """
+    monkeypatch.setattr(routes.pages, "get_history",
+                        lambda base, quote, days: [])
