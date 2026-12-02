@@ -19,8 +19,10 @@ from datetime import date
 
 from flask import Blueprint, jsonify, request
 
+from services.budget import summarize
+from services.exchange_signal import exchange_signal
 from services.rates import (RateServiceError, UnknownCurrencyError,
-                            get_rate, last_cached_rate)
+                            get_history, get_rate, last_cached_rate)
 
 api_bp = Blueprint("api", __name__)
 
@@ -121,3 +123,76 @@ def convert():
         "date": today,
         "used_cached_rate": used_cached_rate,
     })
+
+
+# ---------------------------------------------------------------------------
+# /api/rates/history, /api/signal, /api/trips/<id>/summary
+# ---------------------------------------------------------------------------
+
+@api_bp.route("/rates/history")
+def rates_history():
+    """Daily rates for a pair. Example: /api/rates/history?base=USD&quote=JPY&days=30"""
+    base = request.args.get("base", "").strip().upper()
+    quote = request.args.get("quote", "").strip().upper()
+    days_text = request.args.get("days", "30").strip()     # 30 if not given
+
+    errors = []
+    for code, field_name in ((base, "base"), (quote, "quote")):
+        error = check_currency(code, field_name)
+        if error:
+            errors.append(error)
+
+    days = None
+    try:
+        days = int(days_text)
+    except ValueError:
+        errors.append("days must be a whole number")
+    if days is not None and not 7 <= days <= 365:
+        errors.append("days must be between 7 and 365")
+
+    if errors:
+        return jsonify({"errors": errors}), 400
+
+    try:
+        history = get_history(base, quote, days)
+    except UnknownCurrencyError:
+        return jsonify({"errors": [f"{base} or {quote} isn't a supported currency"]}), 400
+    except RateServiceError:
+        return jsonify({"errors": ["The exchange-rate service is unavailable. Please try again later."]}), 503
+
+    return jsonify({"base": base, "quote": quote, "days": days, "history": history})
+
+
+@api_bp.route("/signal")
+def signal():
+    """Favorable / Neutral / Unfavorable for a pair. Example: /api/signal?base=USD&quote=JPY"""
+    base = request.args.get("base", "").strip().upper()
+    quote = request.args.get("quote", "").strip().upper()
+
+    errors = []
+    for code, field_name in ((base, "base"), (quote, "quote")):
+        error = check_currency(code, field_name)
+        if error:
+            errors.append(error)
+    if errors:
+        return jsonify({"errors": errors}), 400
+
+    try:
+        result = exchange_signal(base, quote)
+    except UnknownCurrencyError:
+        return jsonify({"errors": [f"{base} or {quote} isn't a supported currency"]}), 400
+    except RateServiceError:
+        return jsonify({"errors": ["The exchange-rate service is unavailable. Please try again later."]}), 503
+
+    if result["signal"] == "Not enough data":
+        return jsonify(result), 422     # 422 = the request was fine, but it can't be answered yet
+    return jsonify(result)
+
+
+@api_bp.route("/trips/<int:trip_id>/summary")
+def trip_summary(trip_id):
+    """Budget summary for one trip. Example: /api/trips/1/summary"""
+    summary = summarize(trip_id)
+    if summary is None:
+        return jsonify({"errors": ["Trip not found"]}), 404
+    return jsonify(summary)
