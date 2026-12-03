@@ -22,6 +22,43 @@
 </div>
 {% endif %}
 
+<h2>Budget</h2>
+<p>
+  Spent <strong>{{ "%.2f"|format(summary.spent) }} {{ trip.home_currency }}</strong>
+  of {{ "%.2f"|format(summary.budget) }} ({{ summary.pct_used }}%)
+  &middot; Remaining: {{ "%.2f"|format(summary.remaining) }} {{ trip.home_currency }}
+</p>
+<progress value="{{ [summary.pct_used, 100]|min }}" max="100"></progress>
+{% if summary.pct_used >= 90 %}
+<p class="warning">Heads up: you've used {{ summary.pct_used }}% of your budget.</p>
+{% endif %}
+
+{% if category_chart_json %}
+<div id="category-chart" class="chart"></div>
+{% else %}
+<p class="empty">Add an expense to see spending by category.</p>
+{% endif %}
+
+<h2>Exchange rate</h2>
+{% if signal %}
+<p class="signal signal-{{ signal.signal|lower|replace(' ', '-') }}">
+  <strong>{{ signal.signal }}</strong> time to buy {{ foreign }} with {{ trip.home_currency }}
+</p>
+<p>{{ signal.reason }}</p>
+{% if signal.avg_30d %}
+<p>Today: {{ "%.4f"|format(signal.today_rate) }} {{ foreign }} per {{ trip.home_currency }}
+  &middot; 30-day average: {{ "%.4f"|format(signal.avg_30d) }}</p>
+{% endif %}
+{% elif foreign %}
+<p class="empty">Exchange-rate data for {{ foreign }} is unavailable right now.</p>
+{% else %}
+<p class="empty">Add an expense in a foreign currency to see its exchange signal.</p>
+{% endif %}
+
+{% if rate_chart_json %}
+<div id="rate-chart" class="chart"></div>
+{% endif %}
+
 <h2>Expenses</h2>
 {% if expenses %}
 <table>
@@ -43,12 +80,12 @@
       </td>
       <td>{{ "%.2f"|format(expense.converted_amount) }} {{ trip.home_currency }}</td>
       <td>
-  <form method="post" action="/expenses/{{ expense.id }}/delete"
-        onsubmit="return confirm('Delete this expense?');">
-    <button type="submit">Delete</button>
-  </form>
-</td>
-</tr>
+        <form method="post" action="/expenses/{{ expense.id }}/delete"
+              onsubmit="return confirm('Delete this expense?');">
+          <button type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
     {% endfor %}
   </tbody>
 </table>
@@ -78,4 +115,19 @@
   </label>
   <button type="submit">Add expense</button>
 </form>
+
+{% if category_chart_json or rate_chart_json %}
+<script src="/plotly.js"></script>
+<script>
+  {% if category_chart_json %}
+  const categoryFig = {{ category_chart_json|safe }};
+  Plotly.newPlot("category-chart", categoryFig.data, categoryFig.layout);
+  {% endif %}
+  {% if rate_chart_json %}
+  const rateFig = {{ rate_chart_json|safe }};
+  Plotly.newPlot("rate-chart", rateFig.data, rateFig.layout);
+  {% endif %}
+</script>
+{% endif %}
+
 {% endblock %}
