@@ -28,7 +28,7 @@
   <thead>
     <tr>
       <th>Date</th><th>Category</th><th>Amount</th>
-      <th>Rate used</th><th>In {{ trip.home_currency }}</th>
+      <th>Rate used</th><th>In {{ trip.home_currency }}</th><th></th>
     </tr>
   </thead>
   <tbody>
@@ -42,7 +42,13 @@
         {% if expense.used_cached_rate %}<span class="note">(cached rate)</span>{% endif %}
       </td>
       <td>{{ "%.2f"|format(expense.converted_amount) }} {{ trip.home_currency }}</td>
-    </tr>
+      <td>
+  <form method="post" action="/expenses/{{ expense.id }}/delete"
+        onsubmit="return confirm('Delete this expense?');">
+    <button type="submit">Delete</button>
+  </form>
+</td>
+</tr>
     {% endfor %}
   </tbody>
 </table>

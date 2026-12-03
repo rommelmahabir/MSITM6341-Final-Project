@@ -9,7 +9,7 @@ Routes (proposal Section 04):
     POST /trips/<id>/expenses       add an expense (400 bad input, 404, 503)
 
 Planned for the 12/3 MVP:
-    POST /expenses/<id>/delete      delete an expense
+        POST /expenses/<id>/delete      delete an expense (404 if no such expense)
 """
 
 import math
@@ -200,4 +200,14 @@ def add_expense(trip_id):
     # 3. Save. Rounding happens in the template, not here.
     db.add_expense(trip_id, amount, currency, rate, amount * rate,
                    category, expense_date.isoformat(), used_cached_rate)
+    return redirect(url_for("pages.trip_page", trip_id=trip_id))
+
+@pages_bp.route("/expenses/<int:expense_id>/delete", methods=["POST"])
+def remove_expense(expense_id):
+    """Delete one expense, then go back to its trip. Unknown ID: 404."""
+    expense = db.get_expense(expense_id)
+    if expense is None:
+        abort(404)
+    trip_id = expense["trip_id"]        # remember it before the row is gone
+    db.delete_expense(expense_id)
     return redirect(url_for("pages.trip_page", trip_id=trip_id))
