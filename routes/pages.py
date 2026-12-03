@@ -15,11 +15,13 @@ Planned for the 12/3 MVP:
 import math
 from datetime import date
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import (Blueprint, Response, abort, redirect, render_template,
+                   request, url_for)
 
 from data import db
 from routes.api import check_amount, check_currency
 from services.budget import summarize
+from services.charts import category_chart, plotly_js_source, rate_chart
 from services.exchange_signal import WINDOW_DAYS, signal_from_history
 from services.rates import (RateServiceError, UnknownCurrencyError,
                             get_history, get_rate, last_cached_rate)
@@ -78,11 +80,19 @@ def show_trip_page(trip, errors, status):
         except RateServiceError:
             pass        # dashboard shows an empty state instead of an error
 
+    category_chart_json = category_chart(summary["by_category"], trip["home_currency"])
+    rate_chart_json = rate_chart(history, trip["home_currency"], foreign)
+    
     return render_template("trip.html", trip=trip, expenses=expenses,
                            errors=errors, summary=summary, foreign=foreign,
-                           history=history, signal=signal), status
+                           history=history, signal=signal,
+                           category_chart_json=category_chart_json,
+                           rate_chart_json=rate_chart_json), status
 
-
+@pages_bp.route("/plotly.js")
+def plotly_js():
+    """Serve Plotly.js from the app itself, so charts work without internet."""
+    return Response(plotly_js_source(), mimetype="application/javascript")
 # ---------------------------------------------------------------------------
 # Trips
 # ---------------------------------------------------------------------------
