@@ -131,3 +131,17 @@ def list_expenses(trip_id):
         "ORDER BY expense_date DESC, id DESC",
         (trip_id,),
     ).fetchall()
+
+
+def get_expense(expense_id):
+    """Return one expense, or None if no expense has that id."""
+    return get_db().execute(
+        "SELECT * FROM expenses WHERE id = ?", (expense_id,)
+    ).fetchone()
+
+
+def delete_expense(expense_id):
+    """Delete one expense. Does nothing if the id doesn't exist."""
+    db = get_db()
+    db.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
+    db.commit()
