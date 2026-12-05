@@ -118,6 +118,10 @@ services/charts.py   Plotly Express charts, sent to the page as JSON
 data/db.py           SQLite tables (trips, expenses, rate_cache) and queries
 templates/           Jinja2 HTML pages, including 404 and 500 pages
 tests/               pytest suite (runs offline)
+docs/screenshots/    screenshots of the finished app
+report/              the project report: one Markdown file per section, plus the compiled PDF
+ai-use/              each member's AI use log
+DECISION_LOG.md      every design decision, with the reason
 preview_templates.py development helper: previews the page templates with sample data on port 5002
 ```
 
