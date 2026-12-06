@@ -61,5 +61,7 @@ def create_app(test_config=None):
 
 if __name__ == "__main__":
     app = create_app()
+    # Debug mode is off unless .env has FLASK_DEBUG=1. With it off, a crash
+    # shows our friendly 500 page instead of Flask's debugger.
     # Port 5001, not Flask's default 5000: on Macs, AirPlay Receiver uses 5000.
-    app.run(debug=True, port=5001)
+    app.run(debug=os.getenv("FLASK_DEBUG") == "1", port=5001)
