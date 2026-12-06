@@ -1,6 +1,6 @@
 # Sarvagya's AI Use Log
 
-Tools: ChatGPT. I also used the step-by-step project guidance shared by Rommel. Add Claude here only if you personally used Claude directly while completing the project.
+Tools: ChatGPT, and Claude through Rommel's step-by-step guides.
 
 Overall: I used AI as a development and problem-solving assistant to help understand implementation steps, troubleshoot Flask backend and frontend integration issues, improve route validation and error handling, and review test behavior. I made the project changes, ran the application and tests, and checked the relevant behavior myself rather than treating AI output as automatically correct.
 
@@ -30,6 +30,6 @@ Overall: I used AI as a development and problem-solving assistant to help unders
 - Tool: ChatGPT.
 - What I asked: Help organizing my implementation contributions into a clear final-report section and documenting how I used AI.
 - What I used: The Section 4 draft and the project task guide as a starting point for the report and this AI-use log.
-- What I changed or checked myself: Reviewed the report against the features I worked on and the relevant pull requests. I will make any wording changes needed so I can explain each technical detail, verify that the screenshot paths exist in the repository, and check that the two files are the only files included in the report PR.
+- What I changed or checked myself: Reviewed the report against the features I worked on and the relevant pull requests. Checked the wording, confirmed the screenshot paths exist in the repository, and confirmed only these two files are included in this PR.
 
 I used AI for explanations, drafting, and troubleshooting. I remained responsible for the code changes, testing, reviewing the results, and deciding what to include in the project.
