@@ -31,3 +31,8 @@ Tool for all entries: Claude (Anthropic). I kept a detailed session-by-session l
 - What I asked: a check of Rejin's README PR #29 against the tested version, how to fold teammates' slide notes into their slides, and status messages
 - What I used: a comparison of PR #29 with the tested README, updated speaker notes, and group and private message drafts
 - What I changed or checked myself: approved and merged PR #29; practised the offline demo on my Mac (app cut off from the API, expense saved with "(cached rate)", EUR shows the friendly 503 message)
+
+## 12/5–12/6: Report Section 6, debug mode and presentation prep
+- What I asked: a draft of report Section 6, whether to leave Flask's debug mode on for the demo, a way to compile the report like the midterm's, Q&A practice questions, a presenter run sheet, and help reviewing teammates' report PRs
+- What I used: the Section 6 draft, a one-line change that turns debug mode off by default (PR #31), a script that builds the report PDF, the Q&A practice questions, the run sheet, and review comments for PRs #32 to #34
+- What I changed or checked myself: decided to turn debug mode off after seeing that it hid our 500 page; made the change, ran the tests (28 passed) and checked the app started with debug off; ran the final rehearsal with the team and practised the demo from the run sheet; reviewed the three report PRs, merged #33, merged #32 after Sarvagya's fix, and merged #34 so the report could be compiled, asking Rajendra to finish his AI log in a follow-up PR; read Section 6 and this log entry before committing them
